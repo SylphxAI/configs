@@ -17,6 +17,10 @@
         "@biomejs/biome": "^2.0.0",
       },
     },
+    "packages/manifest-schema": {
+      "name": "@sylphx/manifest-schema",
+      "version": "0.1.0",
+    },
     "packages/tsconfig": {
       "name": "@sylphx/tsconfig",
       "version": "0.3.1",
@@ -42,6 +46,8 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.3.8", "", { "os": "win32", "cpu": "x64" }, "sha512-RguzimPoZWtBapfKhKjcWXBVI91tiSprqdBYu7tWhgN8pKRZhw24rFeNZTNf6UiBfjCYCi9eFQs/JzJZIhuK4w=="],
 
     "@sylphx/biome-config": ["@sylphx/biome-config@workspace:packages/biome-config"],
+
+    "@sylphx/manifest-schema": ["@sylphx/manifest-schema@workspace:packages/manifest-schema"],
 
     "@sylphx/tsconfig": ["@sylphx/tsconfig@workspace:packages/tsconfig"],
 

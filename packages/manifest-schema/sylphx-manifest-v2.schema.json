@@ -1,0 +1,903 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://raw.githubusercontent.com/SylphxAI/configs/main/packages/manifest-schema/sylphx-manifest-v2.schema.json",
+	"title": "Sylphx Hosting Manifest V2 (sylphx.toml)",
+	"description": "Canonical JSON Schema for sylphx.toml v2 (matching SylphxAI/sylphx crates/sylphx-manifest ManifestV2). Five orthogonal primitives: [services.<name>], [[domains]], [[routes]], [network], [protection].",
+	"type": "object",
+	"required": ["version"],
+	"additionalProperties": false,
+	"properties": {
+		"version": {
+			"$ref": "#/$defs/ManifestVersion"
+		},
+		"project": {
+			"description": "Optional display metadata ([project]).",
+			"type": "object"
+		},
+		"build": {
+			"description": "Project-level build defaults ([build]).",
+			"type": "object"
+		},
+		"deploy": {
+			"description": "Project-level deploy defaults ([deploy]).",
+			"type": "object"
+		},
+		"delivery": {
+			"description": "Delivery policies ([delivery]).",
+			"type": "object"
+		},
+		"promotion": {
+			"description": "Public promotion rows ([[promotion]]).",
+			"type": ["array", "object"]
+		},
+		"release_groups": {
+			"description": "Atomic multi-service promote sets ([[release_groups]]).",
+			"type": ["array", "object"]
+		},
+		"services": {
+			"description": "Primitive 1: map-keyed internal-by-default services ([services.<name>]). Legacy [[services]] arrays are forbidden.",
+			"type": "object",
+			"propertyNames": {
+				"$ref": "#/$defs/Slug"
+			},
+			"additionalProperties": {
+				"$ref": "#/$defs/ServiceSpec"
+			}
+		},
+		"artifacts": {
+			"description": "Standalone build artifacts ([[artifacts]]).",
+			"type": ["array", "object"]
+		},
+		"jobs": {
+			"description": "Scheduled or triggered jobs ([jobs] / [[jobs]]).",
+			"type": ["array", "object"]
+		},
+		"database": {
+			"description": "Database migration configuration ([database]).",
+			"type": "object"
+		},
+		"env": {
+			"description": "Environment variables ([env]).",
+			"type": "object"
+		},
+		"resources": {
+			"description": "Managed resources ([resources]).",
+			"type": "object"
+		},
+		"ci": {
+			"description": "CI and preview configuration ([ci]).",
+			"type": "object"
+		},
+		"compute": {
+			"description": "Durable compute schedules ([compute]).",
+			"type": "object"
+		},
+		"domains": {
+			"description": "Primitive 2: unique per-hostname edge declarations ([[domains]], production scope).",
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/DomainSpec"
+			}
+		},
+		"routes": {
+			"description": "Primitive 3: unified public HTTP routing table ([[routes]]).",
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/RouteSpec"
+			}
+		},
+		"network": {
+			"$ref": "#/$defs/NetworkSpec"
+		},
+		"protection": {
+			"$ref": "#/$defs/ProtectionSpec"
+		},
+		"environments": {
+			"description": "Per-environment sparse overrides ([environments.<env>]).",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"production": {
+					"$ref": "#/$defs/EnvironmentOverrideV2"
+				},
+				"staging": {
+					"$ref": "#/$defs/EnvironmentOverrideV2"
+				},
+				"preview": {
+					"$ref": "#/$defs/EnvironmentOverrideV2"
+				},
+				"development": {
+					"$ref": "#/$defs/EnvironmentOverrideV2"
+				}
+			}
+		}
+	},
+	"$defs": {
+		"ManifestVersion": {
+			"description": "Locked Hosting Manifest schema version (\"2\").",
+			"type": "string",
+			"const": "2"
+		},
+		"EnvName": {
+			"description": "Closed environment class names.",
+			"type": "string",
+			"enum": ["production", "staging", "preview", "development"]
+		},
+		"Slug": {
+			"description": "Lowercase DNS-safe identifier (1-63 chars).",
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 63,
+			"pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+		},
+		"ServiceDelivery": {
+			"description": "Pure compute transport mode. Never affects hostname exposure, *.sylphx.app, or Deployment Protection.",
+			"type": "string",
+			"enum": ["buffered", "direct"],
+			"default": "buffered"
+		},
+		"EnvIsolation": {
+			"description": "Environment variable inheritance policy for a service.",
+			"type": "string",
+			"enum": ["inherit", "strict"]
+		},
+		"EnvAuthority": {
+			"description": "Environment variable reconciliation authority for a service.",
+			"type": "string",
+			"enum": ["merge", "exact"]
+		},
+		"SchedulingMode": {
+			"description": "Workload scheduling preemption mode.",
+			"type": "string",
+			"enum": ["preempting", "non-preempting"]
+		},
+		"InternalEndpointSpec": {
+			"description": "Additional internal-only service endpoint.",
+			"type": "object",
+			"required": ["name", "target_port"],
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"$ref": "#/$defs/Slug"
+				},
+				"target_port": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"port": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				}
+			}
+		},
+		"ServiceConnectTable": {
+			"description": "Table form for private service-to-service connectivity.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"services": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/Slug"
+					}
+				}
+			}
+		},
+		"ServiceConnect": {
+			"description": "Service-to-service private connectivity (connect = [\"api\"] or connect = { services = [\"api\"] }).",
+			"anyOf": [
+				{
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/Slug"
+					}
+				},
+				{
+					"$ref": "#/$defs/ServiceConnectTable"
+				}
+			]
+		},
+		"CpuLimit": {
+			"description": "CPU limit as either a numeric core count or a Kubernetes quantity string.",
+			"anyOf": [
+				{
+					"type": "number",
+					"exclusiveMinimum": 0
+				},
+				{
+					"type": "string",
+					"minLength": 1
+				}
+			]
+		},
+		"ServiceSpec": {
+			"description": "One [services.<name>] entry. Internal-by-default: receives zero public internet traffic unless targeted by a [[routes]] entry.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"delivery": {
+					"$ref": "#/$defs/ServiceDelivery"
+				},
+				"command": {
+					"type": "string"
+				},
+				"release_command": {
+					"type": "string"
+				},
+				"port": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"deploy_priority": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"instance_type": {
+					"type": "string"
+				},
+				"instances": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100
+				},
+				"min_instances": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100
+				},
+				"max_instances": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 100
+				},
+				"scale_to_zero": {
+					"type": "boolean"
+				},
+				"idle_timeout_seconds": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"termination_grace_seconds": {
+					"type": "integer",
+					"minimum": 10,
+					"maximum": 3600
+				},
+				"cpu_limit": {
+					"$ref": "#/$defs/CpuLimit"
+				},
+				"request_cpu": {
+					"type": "string"
+				},
+				"request_memory": {
+					"type": "string"
+				},
+				"scheduling": {
+					"$ref": "#/$defs/SchedulingMode"
+				},
+				"env_authority": {
+					"$ref": "#/$defs/EnvAuthority"
+				},
+				"env_isolation": {
+					"$ref": "#/$defs/EnvIsolation"
+				},
+				"env": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"connect": {
+					"$ref": "#/$defs/ServiceConnect"
+				},
+				"internal_endpoints": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/InternalEndpointSpec"
+					}
+				},
+				"regions": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"watch_paths": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"deploy_group": {
+					"type": "string"
+				},
+				"resources": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"build": {
+					"type": "object"
+				},
+				"health": {
+					"type": "object"
+				},
+				"rollout": {
+					"type": "object"
+				},
+				"metrics": {
+					"type": "object"
+				},
+				"queue_autoscale": {
+					"type": "object"
+				},
+				"static": {
+					"type": "object"
+				}
+			},
+			"allOf": [
+				{
+					"if": {
+						"properties": {
+							"delivery": {
+								"const": "direct"
+							}
+						},
+						"required": ["delivery"]
+					},
+					"then": {
+						"anyOf": [
+							{
+								"required": ["min_instances"],
+								"properties": {
+									"min_instances": {
+										"minimum": 1
+									}
+								}
+							},
+							{
+								"required": ["instances"],
+								"properties": {
+									"instances": {
+										"minimum": 1
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"if": {
+						"properties": {
+							"env_isolation": {
+								"const": "strict"
+							}
+						},
+						"required": ["env_isolation"]
+					},
+					"then": {
+						"required": ["env"]
+					}
+				}
+			]
+		},
+		"ServiceOverrideV2": {
+			"description": "Sparse per-environment override under [environments.<env>.services.<name>].",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"delivery": {
+					"$ref": "#/$defs/ServiceDelivery"
+				},
+				"command": {
+					"type": "string"
+				},
+				"port": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"instance_type": {
+					"type": "string"
+				},
+				"instances": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100
+				},
+				"min_instances": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100
+				},
+				"max_instances": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 100
+				},
+				"scale_to_zero": {
+					"type": "boolean"
+				},
+				"idle_timeout_seconds": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"cpu_limit": {
+					"$ref": "#/$defs/CpuLimit"
+				},
+				"request_cpu": {
+					"type": "string"
+				},
+				"request_memory": {
+					"type": "string"
+				},
+				"regions": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"env_isolation": {
+					"$ref": "#/$defs/EnvIsolation"
+				},
+				"env": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"resources": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"WwwRedirect": {
+			"description": "Canonical apex/www redirect mode.",
+			"type": "string",
+			"enum": ["apex", "www", "none"]
+		},
+		"DomainCacheMode": {
+			"description": "Edge cache policy for a custom domain.",
+			"type": "string",
+			"enum": ["off", "origin"],
+			"default": "off"
+		},
+		"ProxyProtocol": {
+			"description": "Upstream PROXY protocol setting for custom trusted proxies.",
+			"type": "string",
+			"enum": ["none", "v2"],
+			"default": "none"
+		},
+		"TrustedProxyPreset": {
+			"description": "Built-in edge client-IP trust presets.",
+			"type": "string",
+			"enum": ["auto", "cloudflare", "fastly", "akamai", "cloudfront"]
+		},
+		"CustomTrustedProxy": {
+			"description": "Custom client-IP trust policy for a domain.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"cidrs": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
+				},
+				"header": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 128,
+					"pattern": "^[A-Za-z0-9_-]+$"
+				},
+				"proxy_protocol": {
+					"$ref": "#/$defs/ProxyProtocol"
+				},
+				"edge_profile": {
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
+		"TrustedProxy": {
+			"description": "Edge client-IP trust policy (preset string or custom table).",
+			"default": "auto",
+			"anyOf": [
+				{
+					"$ref": "#/$defs/TrustedProxyPreset"
+				},
+				{
+					"$ref": "#/$defs/CustomTrustedProxy"
+				}
+			]
+		},
+		"DomainSpec": {
+			"description": "One [[domains]] entry. Carries edge-host policy only (no service or route mapping). Must never declare *.sylphx.app.",
+			"type": "object",
+			"required": ["hostname"],
+			"additionalProperties": false,
+			"properties": {
+				"hostname": {
+					"type": "string",
+					"minLength": 1
+				},
+				"aliases": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
+				},
+				"www_redirect": {
+					"$ref": "#/$defs/WwwRedirect"
+				},
+				"cache": {
+					"$ref": "#/$defs/DomainCacheMode"
+				},
+				"strip_ad_query_paths": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"pattern": "^/"
+					}
+				},
+				"trusted_proxy": {
+					"$ref": "#/$defs/TrustedProxy"
+				}
+			}
+		},
+		"RouteRedirect": {
+			"description": "Edge HTTP redirect target for a [[routes]] rule.",
+			"type": "object",
+			"required": ["to"],
+			"additionalProperties": false,
+			"properties": {
+				"to": {
+					"description": "Absolute http:// or https:// target URL (no credentials, query, or fragment).",
+					"type": "string",
+					"pattern": "^https?://"
+				},
+				"status": {
+					"description": "HTTP redirect status code (301 | 302 | 307 | 308, default 301).",
+					"type": "integer",
+					"enum": [301, 302, 307, 308],
+					"default": 301
+				},
+				"keep_path": {
+					"description": "Preserve the request path (or suffix after matched prefix) onto `to`.",
+					"type": "boolean",
+					"default": true
+				}
+			}
+		},
+		"RouteSpec": {
+			"description": "One [[routes]] entry — the sole public HTTP exposure and routing authority.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"host": {
+					"description": "Bind strictly to one declared custom domain (never *.sylphx.app).",
+					"type": "string",
+					"minLength": 1
+				},
+				"hosts": {
+					"description": "Bind strictly to multiple declared custom domains (never *.sylphx.app).",
+					"type": "array",
+					"minItems": 1,
+					"uniqueItems": true,
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
+				},
+				"prefix": {
+					"description": "Single segment-boundary path prefix match (e.g. \"/\", \"/v1\").",
+					"type": "string",
+					"pattern": "^/"
+				},
+				"prefixes": {
+					"description": "Multiple segment-boundary path prefix matches.",
+					"type": "array",
+					"minItems": 1,
+					"uniqueItems": true,
+					"items": {
+						"type": "string",
+						"pattern": "^/"
+					}
+				},
+				"exact": {
+					"description": "Single exact literal path match (case- and trailing-slash-sensitive).",
+					"type": "string",
+					"pattern": "^/"
+				},
+				"exacts": {
+					"description": "Multiple exact literal path matches.",
+					"type": "array",
+					"minItems": 1,
+					"uniqueItems": true,
+					"items": {
+						"type": "string",
+						"pattern": "^/"
+					}
+				},
+				"rewrite_prefix": {
+					"description": "Optional backend prefix replacement (only valid on a single non-root `prefix`).",
+					"type": "string",
+					"pattern": "^/"
+				},
+				"service": {
+					"description": "Target 1: declared service key in [services].",
+					"$ref": "#/$defs/Slug"
+				},
+				"bucket": {
+					"description": "Target 2: read-only Storage bucket in the releasing environment (requires explicit custom host/hosts and non-root prefix).",
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 255,
+					"pattern": "^[A-Za-z0-9._-]+$"
+				},
+				"redirect": {
+					"$ref": "#/$defs/RouteRedirect"
+				}
+			},
+			"allOf": [
+				{
+					"not": {
+						"required": ["host", "hosts"]
+					}
+				},
+				{
+					"oneOf": [
+						{
+							"required": ["prefix"]
+						},
+						{
+							"required": ["prefixes"]
+						},
+						{
+							"required": ["exact"]
+						},
+						{
+							"required": ["exacts"]
+						}
+					]
+				},
+				{
+					"oneOf": [
+						{
+							"required": ["service"]
+						},
+						{
+							"required": ["bucket"]
+						},
+						{
+							"required": ["redirect"]
+						}
+					]
+				},
+				{
+					"if": {
+						"required": ["rewrite_prefix"]
+					},
+					"then": {
+						"required": ["prefix"],
+						"properties": {
+							"prefix": {
+								"not": {
+									"const": "/"
+								}
+							}
+						}
+					}
+				},
+				{
+					"if": {
+						"required": ["bucket"]
+					},
+					"then": {
+						"anyOf": [
+							{
+								"required": ["host"]
+							},
+							{
+								"required": ["hosts"]
+							}
+						],
+						"not": {
+							"required": ["rewrite_prefix"]
+						}
+					}
+				}
+			]
+		},
+		"GeneratedHostMode": {
+			"description": "Generated *.sylphx.app host toggle.",
+			"type": "string",
+			"enum": ["enabled", "disabled"],
+			"default": "enabled"
+		},
+		"NetworkSpec": {
+			"description": "Primitive 4: generated *.sylphx.app host policy ([network]).",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"generated_host": {
+					"$ref": "#/$defs/GeneratedHostMode"
+				}
+			}
+		},
+		"ProtectionScope": {
+			"description": "Environments and hosts covered by Deployment Protection.",
+			"type": "string",
+			"enum": ["previews", "non_production", "generated_hosts", "all", "none"],
+			"default": "previews"
+		},
+		"ProtectionMethod": {
+			"description": "Interactive or network admission methods for Deployment Protection.",
+			"type": "string",
+			"enum": ["org_member", "password", "allowlist_cidrs"]
+		},
+		"TrustedSource": {
+			"description": "Non-interactive OIDC trust rule for Deployment Protection bypass.",
+			"oneOf": [
+				{
+					"description": "Workload OIDC token from another environment of the same project.",
+					"type": "object",
+					"required": ["type", "from_env", "to_env"],
+					"additionalProperties": false,
+					"properties": {
+						"type": {
+							"const": "self"
+						},
+						"from_env": {
+							"$ref": "#/$defs/EnvName"
+						},
+						"to_env": {
+							"$ref": "#/$defs/EnvName"
+						}
+					}
+				},
+				{
+					"description": "Workload OIDC token from a sibling project in the same owning Org.",
+					"type": "object",
+					"required": ["type", "project", "from_env", "to_env"],
+					"additionalProperties": false,
+					"properties": {
+						"type": {
+							"const": "org_project"
+						},
+						"project": {
+							"$ref": "#/$defs/Slug"
+						},
+						"from_env": {
+							"$ref": "#/$defs/EnvName"
+						},
+						"to_env": {
+							"$ref": "#/$defs/EnvName"
+						}
+					}
+				},
+				{
+					"description": "External OIDC federation (e.g. GitHub Actions).",
+					"type": "object",
+					"required": ["type", "issuer", "claims"],
+					"additionalProperties": false,
+					"properties": {
+						"type": {
+							"const": "external_oidc"
+						},
+						"issuer": {
+							"type": "string",
+							"pattern": "^https://"
+						},
+						"audience": {
+							"type": "string",
+							"minLength": 1
+						},
+						"claims": {
+							"type": "object",
+							"minProperties": 1,
+							"additionalProperties": {
+								"type": "string",
+								"minLength": 1
+							}
+						}
+					}
+				}
+			]
+		},
+		"ProtectionSpec": {
+			"description": "Primitive 5: orthogonal edge Deployment Protection ([protection]).",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"scope": {
+					"$ref": "#/$defs/ProtectionScope"
+				},
+				"methods": {
+					"type": "array",
+					"uniqueItems": true,
+					"default": ["org_member"],
+					"items": {
+						"$ref": "#/$defs/ProtectionMethod"
+					}
+				},
+				"allowlist_cidrs": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
+				},
+				"trusted_sources": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/TrustedSource"
+					}
+				}
+			}
+		},
+		"EnvironmentOverrideV2": {
+			"description": "Sparse per-environment overrides under [environments.<env>].",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"services": {
+					"type": "object",
+					"propertyNames": {
+						"$ref": "#/$defs/Slug"
+					},
+					"additionalProperties": {
+						"$ref": "#/$defs/ServiceOverrideV2"
+					}
+				},
+				"domains": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/DomainSpec"
+					}
+				},
+				"routes": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/RouteSpec"
+					}
+				},
+				"network": {
+					"$ref": "#/$defs/NetworkSpec"
+				},
+				"protection": {
+					"$ref": "#/$defs/ProtectionSpec"
+				},
+				"env": {
+					"type": "object"
+				},
+				"resources": {
+					"type": "object"
+				},
+				"build": {
+					"type": "object"
+				},
+				"deploy": {
+					"type": "object"
+				},
+				"database": {
+					"type": "object"
+				},
+				"jobs": {
+					"type": ["array", "object"]
+				},
+				"region": {
+					"type": "string"
+				}
+			}
+		}
+	}
+}

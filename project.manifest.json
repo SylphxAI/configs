@@ -33,6 +33,12 @@
 			"description": "Published Biome configuration package identity, exports, and metadata."
 		},
 		{
+			"type": "package",
+			"name": "@sylphx/manifest-schema package",
+			"path": "packages/manifest-schema/package.json",
+			"description": "Published canonical sylphx.toml v2 JSON Schema package identity, exports, and metadata."
+		},
+		{
 			"type": "docs",
 			"name": "Public README",
 			"path": "README.md",

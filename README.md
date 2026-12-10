@@ -12,6 +12,7 @@ Shared TypeScript and [Biome](https://biomejs.dev) settings used across SylphxAI
 |---------|-------------|---------|
 | [@sylphx/tsconfig](./packages/tsconfig) | TypeScript configuration | [![npm](https://mark.sylphx.com/npm/v/@sylphx/tsconfig)](https://www.npmjs.com/package/@sylphx/tsconfig) |
 | [@sylphx/biome-config](./packages/biome-config) | Biome linter/formatter configuration | [![npm](https://mark.sylphx.com/npm/v/@sylphx/biome-config)](https://www.npmjs.com/package/@sylphx/biome-config) |
+| [@sylphx/manifest-schema](./packages/manifest-schema) | Canonical `sylphx.toml` v2 JSON Schema | [![npm](https://mark.sylphx.com/npm/v/@sylphx/manifest-schema)](https://www.npmjs.com/package/@sylphx/manifest-schema) |
 
 ## Use them
 
@@ -43,6 +44,13 @@ In `biome.json`:
 {
   "extends": ["@sylphx/biome-config"]
 }
+```
+
+### `sylphx.toml` v2 Schema
+
+```toml
+#:schema https://raw.githubusercontent.com/SylphxAI/configs/main/packages/manifest-schema/sylphx-manifest-v2.schema.json
+version = "2"
 ```
 
 ## License

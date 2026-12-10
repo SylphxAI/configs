@@ -1,0 +1,28 @@
+{
+	"name": "@sylphx/manifest-schema",
+	"version": "0.1.0",
+	"description": "Canonical JSON Schema for sylphx.toml Hosting Manifest V2 across SylphxAI projects",
+	"type": "module",
+	"exports": {
+		".": "./sylphx-manifest-v2.schema.json",
+		"./v2": "./sylphx-manifest-v2.schema.json",
+		"./sylphx-manifest-v2.schema.json": "./sylphx-manifest-v2.schema.json"
+	},
+	"files": [
+		"sylphx-manifest-v2.schema.json"
+	],
+	"keywords": [
+		"sylphx",
+		"manifest",
+		"toml",
+		"json-schema",
+		"config"
+	],
+	"author": "SylphxAI",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/SylphxAI/configs.git",
+		"directory": "packages/manifest-schema"
+	}
+}
