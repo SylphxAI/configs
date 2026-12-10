@@ -1,6 +1,6 @@
 {
 	"name": "@sylphx/configs",
-	"description": "Shared configurations for SylphxAI projects (tsconfig, biome)",
+	"description": "Shared configurations for SylphxAI projects (tsconfig, biome, manifest-schema)",
 	"private": true,
 	"repository": {
 		"type": "git",

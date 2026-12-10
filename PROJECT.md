@@ -13,6 +13,7 @@ SylphxAI/configs is the shared configuration package monorepo for Sylphx TypeScr
 
 - Provide the published `@sylphx/tsconfig` package for shared TypeScript configuration.
 - Provide the published `@sylphx/biome-config` package for shared Biome configuration.
+- Provide the published `@sylphx/manifest-schema` package for the canonical `sylphx.toml` v2 JSON Schema.
 - Keep shared config packages small, versioned, and consumed through package exports rather than copied into downstream repositories.
 
 ## Non-Goals
@@ -31,6 +32,7 @@ This repository owns shared configuration packages and their release surface. Do
 - Root package manifest and scripts: [`package.json`](./package.json)
 - TypeScript config package: [`packages/tsconfig/`](./packages/tsconfig/)
 - Biome config package: [`packages/biome-config/`](./packages/biome-config/)
+- Hosting Manifest v2 JSON Schema package: [`packages/manifest-schema/`](./packages/manifest-schema/)
 - CI and release workflows: [`.github/workflows/`](./.github/workflows/)
 
 ## Delivery
