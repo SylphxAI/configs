@@ -66,7 +66,7 @@
 			},
 			{
 				"type": "documentation",
-				"name": "Security policy",
+				"name": "Vulnerability reporting",
 				"location": "SECURITY.md"
 			}
 		],
